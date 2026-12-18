@@ -4,4 +4,6 @@
     <string name="ui_system_settings_group">System settings</string>
     <string name="ui_settings_disabled_module_spacing">Fix spacing for disabled Settings modules</string>
     <string name="ui_block_gms_autofill_ime">Block Google Autofill as input method</string>
+    <string name="ui_disable_safe_volume_warning">Disable headphone safe volume warning</string>
+    <string name="ui_statusbar_hide_only_statusbar">Keep hidden status bar icons in Control Center</string>
 </resources>

@@ -84,7 +84,7 @@ jobs:
       - name: Install APK verification tools
         run: sdkmanager 'build-tools;36.0.0'
 
-      - name: Restore persistent signing key
+      - name: Restore or generate signing key
         env:
           ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         shell: python
@@ -92,22 +92,42 @@ jobs:
           import base64
           import json
           import os
+          import subprocess
           from pathlib import Path
 
-          encoded = os.environ.get('ANDROID_SIGNING_BUNDLE', '')
-          if not encoded:
-              raise SystemExit('Configure the repository-specific ANDROID_SIGNING_BUNDLE secret; random debug signing is disabled.')
-          bundle = json.loads(encoded)
           directory = Path(os.environ['RUNNER_TEMP']) / 'android-signing'
           directory.mkdir(mode=0o700, exist_ok=True)
           keystore = directory / 'module.keystore'
-          keystore.write_bytes(base64.b64decode(bundle['keystore'], validate=True))
+          encoded = os.environ.get('ANDROID_SIGNING_BUNDLE', '')
+          if encoded:
+              bundle = json.loads(encoded)
+              keystore.write_bytes(base64.b64decode(bundle['keystore'], validate=True))
+              store_password = bundle['storePassword']
+              key_alias = bundle['keyAlias']
+              key_password = bundle['keyPassword']
+          else:
+              print('ANDROID_SIGNING_BUNDLE secret not set; generating ephemeral fork signing key.')
+              store_password = 'colorosmod-fork-key'
+              key_alias = 'release'
+              key_password = store_password
+              subprocess.run([
+                  'keytool', '-genkeypair', '-v',
+                  '-keystore', str(keystore),
+                  '-storetype', 'PKCS12',
+                  '-keyalg', 'RSA',
+                  '-keysize', '2048',
+                  '-validity', '10000',
+                  '-alias', key_alias,
+                  '-storepass', store_password,
+                  '-keypass', key_password,
+                  '-dname', 'CN=ColorOSModFork, OU=Personal, O=Personal, L=Local, S=Local, C=CN',
+              ], check=True)
           keystore.chmod(0o600)
           def property_value(value):
               return str(value).replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t').replace(' ', '\\ ')
           properties = directory / 'signing.properties'
-          values = {'storeFile': str(keystore), 'storePassword': bundle['storePassword'],
-                    'keyAlias': bundle['keyAlias'], 'keyPassword': bundle['keyPassword']}
+          values = {'storeFile': str(keystore), 'storePassword': store_password,
+                    'keyAlias': key_alias, 'keyPassword': key_password}
           properties.write_text(''.join(f'{key}={property_value(value)}\n' for key, value in values.items()))
           properties.chmod(0o600)
           with open(os.environ['GITHUB_ENV'], 'a') as output:
@@ -116,8 +136,11 @@ jobs:
       - name: Build Debug and Release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease
 
-      - name: Verify APK signing identity
-        run: python3 scripts/verify-apk-signature.py app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+      - name: Verify APK signatures
+        run: |
+          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

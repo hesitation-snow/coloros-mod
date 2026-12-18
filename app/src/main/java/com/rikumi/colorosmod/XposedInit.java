@@ -755,6 +755,7 @@ public class XposedInit extends XposedModule {
             com.rikumi.colorosmod.hooks.WifiBssidHooks.refresh();
             com.rikumi.colorosmod.hooks.AppNavigationHooks.onSettingsChanged();
             com.rikumi.colorosmod.hooks.GmsAutofillImeHooks.onSettingsChanged();
+            com.rikumi.colorosmod.hooks.SafeVolumeHooks.onSettingsChanged();
         }
         if ("com.android.settings".equals(sHookedPackageName)) {
             SettingsHooks.onSettingsSnapshotPublished();
@@ -782,6 +783,7 @@ public class XposedInit extends XposedModule {
             MergedRadiantHooks.refresh();
             MergedSettingsRotationHooks.refresh();
             StatusBarExtrasHooks.refresh();
+            com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.refresh();
             com.rikumi.colorosmod.hooks.LegacyChargingAnimationHooks.refresh();
             ChargingInfoHooks.refresh();
             MonochromeNotificationHooks.refresh();
@@ -986,6 +988,8 @@ public class XposedInit extends XposedModule {
             catch (Throwable t) { log("system_server hot reload cleanup failed: " + t); }
             try { com.rikumi.colorosmod.hooks.WifiBssidHooks.cleanupForHotReload(); }
             catch (Throwable t) { log("WiFi hot reload cleanup failed: " + t); }
+            try { com.rikumi.colorosmod.hooks.SafeVolumeHooks.cleanupForHotReload(); }
+            catch (Throwable t) { log("safe volume hot reload cleanup failed: " + t); }
             return;
         }
         if ("com.android.settings".equals(sHookedPackageName)) {
@@ -1017,6 +1021,8 @@ public class XposedInit extends XposedModule {
             catch (Throwable t) { log("merged card ratio cleanup failed: " + t); }
             try { StatusBarExtrasHooks.cleanupForHotReload(); }
             catch (Throwable t) { log("status extras hot reload cleanup failed: " + t); }
+            try { com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.cleanupForHotReload(); }
+            catch (Throwable t) { log("status qs icons hot reload cleanup failed: " + t); }
             ChargingInfoHooks.cleanupForHotReload();
             try { StatusBarFontHooks.cleanupForHotReload(); }
             catch (Throwable t) { log("status font hot reload cleanup failed: " + t); }
@@ -1124,7 +1130,9 @@ public class XposedInit extends XposedModule {
             return false;
         }
         try {
-            Object[] state = new Object[27];
+            Object[] state = new Object[29];
+            state[28] = com.rikumi.colorosmod.hooks.SafeVolumeHooks.captureHotReloadHosts();
+            state[27] = com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.captureHotReloadHosts();
             state[26] = ChargingInfoHooks.captureHosts();
             state[25] = com.rikumi.colorosmod.hooks.RoundNotificationClearAllHooks.capture();
             state[24] = com.rikumi.colorosmod.hooks.SliderActiveCornersHooks.capture();
@@ -1259,6 +1267,7 @@ public class XposedInit extends XposedModule {
             com.rikumi.colorosmod.hooks.CorePatchHooks.hook(sSystemServerClassLoader);
             com.rikumi.colorosmod.hooks.DeviceRightsHooks.hookSystemServer(sSystemServerClassLoader);
             com.rikumi.colorosmod.hooks.GmsAutofillImeHooks.hook(sSystemServerClassLoader);
+            com.rikumi.colorosmod.hooks.SafeVolumeHooks.hook(sSystemServerClassLoader);
             com.rikumi.colorosmod.hooks.RecentFreeformHistoryHooks.hook(systemServerLpparam());
             SystemServerHooks.hookStatusBarThirdPartyOverlayEvents(systemServerLpparam());
             SystemServerHooks.hookCompactCanvasCaptionInsets(systemServerLpparam());
@@ -1293,6 +1302,9 @@ public class XposedInit extends XposedModule {
                 }
                 try {
                     if (state.length > 2) SystemServerHooks.restoreHotReloadHost(state[2]);
+                    if (sIsSystemServer && state.length > 28) {
+                        com.rikumi.colorosmod.hooks.SafeVolumeHooks.restoreHotReloadHosts(state[28]);
+                    }
                 } catch (Throwable t) {
                     log("onHotReloaded: restore system-server host failed: " + t);
                 }
@@ -1353,6 +1365,7 @@ public class XposedInit extends XposedModule {
                             if (state.length > 12) StatusBarFontHooks.restoreHotReloadHosts(state[12]);
                             if (state.length > 14) QsHooks.restoreHotReloadNames(state[14]);
                             if (state.length > 15) StatusBarExtrasHooks.restoreHotReloadHosts(state[15]);
+                            if (state.length > 27) com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.restoreHotReloadHosts(state[27]);
                             if (state.length > 26) ChargingInfoHooks.restoreHosts(state[26]);
                             if (state.length > 12) ChargingInfoHooks.restoreInRoots(state[12]);
                             if (state.length > 15) ChargingInfoHooks.restoreInRoots(state[15]);
@@ -1608,6 +1621,7 @@ public class XposedInit extends XposedModule {
             com.rikumi.colorosmod.hooks.CorePatchHooks.hook(lpparam.classLoader);
             com.rikumi.colorosmod.hooks.DeviceRightsHooks.hookSystemServer(lpparam.classLoader);
             com.rikumi.colorosmod.hooks.GmsAutofillImeHooks.hook(lpparam.classLoader);
+            com.rikumi.colorosmod.hooks.SafeVolumeHooks.hook(lpparam.classLoader);
             com.rikumi.colorosmod.hooks.RecentFreeformHistoryHooks.hook(lpparam);
             // system_server: 第三方悬浮窗变化事件, 供状态栏歌词避让功能按事件刷新窗口信息。
             SystemServerHooks.hookStatusBarThirdPartyOverlayEvents(lpparam);
