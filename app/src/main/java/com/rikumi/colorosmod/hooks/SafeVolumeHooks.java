@@ -149,19 +149,24 @@ public final class SafeVolumeHooks {
         count += safeHookAllConstructors(cls, trackAndDisableAfter);
         count += safeHookAllMethods(cls, "configureSafeMedia", trackAndDisableAfter);
         count += safeHookAllMethods(cls, "onConfigureSafeMedia", trackAndDisableAfter);
+        count += safeHookAllMethods(cls, "updateSafeMediaVolume_l", trackAndDisableAfter);
 
-        XC_MethodHook returnTrueAndDisable = new XC_MethodHook() {
+        // On Android 14-17, checkSafeMediaVolume / checkSafeMediaVolume_l return true when
+        // the requested volume EXCEEDS the safe threshold (block/clamp/warn), and false when
+        // the volume is allowed.
+        XC_MethodHook returnFalseAndDisable = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 trackHelper(param.thisObject);
                 if (!isEnabled()) return;
                 forceSafeMediaDisabled(param.thisObject);
-                param.setResult(Boolean.TRUE);
+                param.setResult(Boolean.FALSE);
             }
         };
 
-        count += safeHookAllMethods(cls, "checkSafeMediaVolume", returnTrueAndDisable);
-        count += safeHookAllMethods(cls, "checkSafeMediaVolume_l", returnTrueAndDisable);
+        count += safeHookAllMethods(cls, "checkSafeMediaVolume", returnFalseAndDisable);
+        count += safeHookAllMethods(cls, "checkSafeMediaVolume_l", returnFalseAndDisable);
+        count += safeHookAllMethods(cls, "raiseVolumeDisplaySafeMediaVolume", returnFalseAndDisable);
 
         XC_MethodHook returnFalse = new XC_MethodHook() {
             @Override
@@ -172,6 +177,24 @@ public final class SafeVolumeHooks {
             }
         };
         count += safeHookAllMethods(cls, "willDisplayWarningAfterCheckVolume", returnFalse);
+
+        count += safeHookAllMethods(cls, "setSafeMediaVolumeEnabled", new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                trackHelper(param.thisObject);
+                if (!isEnabled()) return;
+                if (param.args.length > 0 && Boolean.TRUE.equals(param.args[0])) {
+                    param.args[0] = Boolean.FALSE;
+                }
+            }
+
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                if (isEnabled()) {
+                    forceSafeMediaDisabled(param.thisObject);
+                }
+            }
+        });
 
         XC_MethodHook skipAndDisable = new XC_MethodHook() {
             @Override
@@ -272,17 +295,42 @@ public final class SafeVolumeHooks {
             if (lock != null) {
                 synchronized (lock) {
                     XposedHelpers.setIntField(soundDoseHelper, "mSafeMediaVolumeState", disabledVal);
+                    clearPendingVolumeCommand(soundDoseHelper);
                 }
             } else {
                 XposedHelpers.setIntField(soundDoseHelper, "mSafeMediaVolumeState", disabledVal);
+                clearPendingVolumeCommand(soundDoseHelper);
             }
         } catch (Throwable t) {
             log("SafeVolumeHooks forceSafeMediaDisabled failed: " + t);
         }
     }
 
+    private static void clearPendingVolumeCommand(Object soundDoseHelper) {
+        try {
+            XposedHelpers.setObjectField(soundDoseHelper, "mPendingVolumeCommand", null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void restoreSafeMediaState(Object soundDoseHelper) {
         if (soundDoseHelper == null) return;
+        try {
+            Object lock = null;
+            try {
+                lock = XposedHelpers.getObjectField(soundDoseHelper, "mSafeMediaVolumeStateLock");
+            } catch (Throwable ignored) {
+            }
+            if (lock != null) {
+                synchronized (lock) {
+                    XposedHelpers.callMethod(soundDoseHelper, "updateSafeMediaVolume_l", "ColorOSMod");
+                }
+            } else {
+                XposedHelpers.callMethod(soundDoseHelper, "updateSafeMediaVolume_l", "ColorOSMod");
+            }
+            return;
+        } catch (Throwable ignored) {
+        }
         try {
             XposedHelpers.callMethod(soundDoseHelper, "onConfigureSafeMedia", true, "ColorOSMod");
         } catch (Throwable ignored) {
