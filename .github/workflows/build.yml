@@ -85,6 +85,7 @@ jobs:
         run: sdkmanager 'build-tools;36.0.0'
 
       - name: Restore or generate signing key
+        id: signing
         env:
           ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         shell: python
@@ -98,15 +99,18 @@ jobs:
           directory = Path(os.environ['RUNNER_TEMP']) / 'android-signing'
           directory.mkdir(mode=0o700, exist_ok=True)
           keystore = directory / 'module.keystore'
-          encoded = os.environ.get('ANDROID_SIGNING_BUNDLE', '')
+          encoded = os.environ.get('ANDROID_SIGNING_BUNDLE', '').strip()
           if encoded:
               bundle = json.loads(encoded)
-              keystore.write_bytes(base64.b64decode(bundle['keystore'], validate=True))
+              keystore.write_bytes(base64.b64decode(bundle['keystore'].strip(), validate=True))
               store_password = bundle['storePassword']
               key_alias = bundle['keyAlias']
               key_password = bundle['keyPassword']
+              mode = 'persistent'
+              print('Using persistent signing key from ANDROID_SIGNING_BUNDLE.')
           else:
-              print('ANDROID_SIGNING_BUNDLE secret not set; generating ephemeral fork signing key.')
+              mode = 'ephemeral'
+              print('::warning::ANDROID_SIGNING_BUNDLE secret not set; generating ephemeral fork signing key. Add the secret and re-run Build & Release for a persistent signature.')
               store_password = 'colorosmod-fork-key'
               key_alias = 'release'
               key_password = store_password
@@ -132,20 +136,35 @@ jobs:
           properties.chmod(0o600)
           with open(os.environ['GITHUB_ENV'], 'a') as output:
               output.write(f'ANDROID_SIGNING_PROPERTIES={properties}\n')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'mode={mode}\n')
+              output.write(f"artifact_suffix={'' if mode == 'persistent' else '-ephemeral'}\n")
 
       - name: Build Debug and Release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease
 
       - name: Verify APK signatures
+        env:
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+          RELEASE_ENABLED: ${{ steps.release.outputs.enabled }}
         run: |
-          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
-            "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
-          done
+          if [ "$SIGNING_MODE" = "persistent" ]; then
+            python3 scripts/verify-apk-signature.py app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+          else
+            if [ "$RELEASE_ENABLED" = "true" ]; then
+              echo "Refusing to publish a GitHub Release with an ephemeral signing key. Configure ANDROID_SIGNING_BUNDLE first." >&2
+              exit 1
+            fi
+            echo "::warning::Skipping pinned certificate check because signing mode is ephemeral."
+            for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+              "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+            done
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: coloros-mod-apks
+          name: coloros-mod-apks${{ steps.signing.outputs.artifact_suffix }}
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
