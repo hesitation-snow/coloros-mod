@@ -19,23 +19,41 @@ internal object MonetBlack {
     fun enabled(context: Context) = preferences(context).getBoolean(KEY, false)
     private fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"
 
-    @Synchronized
-    fun apply(context: Context, enabled: Boolean) {
+    private fun runCommand(context: Context, operation: String, timeoutSeconds: Long): String {
         check(Build.VERSION.SDK_INT >= 34) { "Android 14 or newer required" }
         val apk = context.applicationInfo.sourceDir
-        val operation = if (enabled) "enable" else "disable"
         val command = "CLASSPATH=${quote(apk)} /system/bin/app_process /system/bin " +
             "com.rikumi.colorosmod.MonetBlackCommand $operation ${quote(apk)}"
         val process = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
         try {
-            check(process.waitFor(90, TimeUnit.SECONDS)) { "Root command timed out" }
+            process.outputStream.close()
+            check(process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) { "Root command timed out" }
             val output = process.inputStream.readNBytes(8192).toString(Charsets.UTF_8)
             check(process.exitValue() == 0 && output.lineSequence().any { it.trim() == "MONET_BLACK_OK" }) {
                 output.lineSequence().firstOrNull { it.startsWith("MONET_BLACK_ERROR:") }
                     ?: output.trim().takeLast(400).ifBlank { "Root command failed" }
             }
-            check(preferences(context).edit().putBoolean(KEY, enabled).commit()) { "Cannot save Monet setting" }
+            return output
         } finally { process.destroy() }
+    }
+
+    @Synchronized
+    fun apply(context: Context, enabled: Boolean) {
+        runCommand(context, if (enabled) "enable" else "disable", 90)
+        check(preferences(context).edit().putBoolean(KEY, enabled).commit()) { "Cannot save Monet setting" }
+    }
+
+    @Synchronized
+    fun queryActive(context: Context): Boolean? {
+        if (Build.VERSION.SDK_INT < 34) return null
+        return runCatching {
+            val output = runCommand(context, "status", 15)
+            when {
+                output.lineSequence().any { it.trim() == "MONET_BLACK_ACTIVE=1" } -> true
+                output.lineSequence().any { it.trim() == "MONET_BLACK_ACTIVE=0" } -> false
+                else -> null
+            }
+        }.getOrNull()
     }
     fun resume(context: Context) {
         if (enabled(context)) apply(context, true)
@@ -67,6 +85,11 @@ internal fun MonetBlackPreference(ctx: Context, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     var checked by remember { mutableStateOf(MonetBlack.enabled(context)) }
     var busy by remember { mutableStateOf(false) }
+    var userToggled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val active = withContext(Dispatchers.IO) { MonetBlack.queryActive(context) }
+        if (active != null && !busy && !userToggled) checked = active
+    }
     SettingsSwitchPreference(
         title = context.getString(R.string.ui_system_monet_oled_black),
         developerConfirmedSubtitle = context.getString(R.string.ui_system_monet_oled_black_subtitle),
@@ -75,6 +98,7 @@ internal fun MonetBlackPreference(ctx: Context, onChanged: () -> Unit) {
         onCheckedChange = { target ->
             if (!busy) {
                 busy = true
+                userToggled = true
                 scope.launch {
                     try {
                         withContext(Dispatchers.IO) { MonetBlack.apply(context, target) }
@@ -83,6 +107,8 @@ internal fun MonetBlackPreference(ctx: Context, onChanged: () -> Unit) {
                     } catch (error: Exception) {
                         if (error is kotlinx.coroutines.CancellationException) throw error
                         Toast.makeText(context, context.getString(R.string.ui_system_monet_oled_black_failed, error.message), Toast.LENGTH_LONG).show()
+                        val active = withContext(Dispatchers.IO) { MonetBlack.queryActive(context) }
+                        if (active != null) checked = active
                     } finally { busy = false }
                 }
             }
