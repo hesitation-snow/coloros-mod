@@ -171,6 +171,46 @@ public final class SettingsHooks {
         }
     }
 
+    private static void hookShowDisableSystemOpt(final XC_LoadPackage.LoadPackageParam lpparam) {
+        final String controllerName =
+                "com.oplus.settings.feature.othersettings.development.SystemOptimizationPreferenceController";
+        final String monitorName =
+                "com.oplus.settings.feature.privacy.AppPermissionJumpPreferenceController";
+        Class<?> controller = XposedHelpers.findClassIfExists(controllerName, lpparam.classLoader);
+        if (controller == null) return;
+        final java.lang.reflect.Method monitorCheck;
+        java.lang.reflect.Method resolved = null;
+        try {
+            Class<?> monitor = XposedHelpers.findClassIfExists(monitorName, lpparam.classLoader);
+            if (monitor != null) {
+                resolved = monitor.getMethod("isPermissionMonitorEnable");
+            }
+        } catch (Throwable ignored) {
+        }
+        monitorCheck = resolved;
+        try {
+            XposedHelpers.findAndHookMethod(controller, "isAvailable", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!readBool(KEY_SHOW_DISABLE_SYSTEM_OPT, false)) return;
+                        if (Boolean.TRUE.equals(param.getResult())) return;
+                        if (monitorCheck != null) {
+                            Object supported = monitorCheck.invoke(null);
+                            if (!Boolean.TRUE.equals(supported)) return;
+                        }
+                        param.setResult(Boolean.TRUE);
+                    } catch (Throwable t) {
+                        log("settings show-disable-system-opt error: " + t);
+                    }
+                }
+            });
+            log("HOOK OK settings show-disable-system-opt");
+        } catch (Throwable t) {
+            log("HOOK FAIL settings show-disable-system-opt: " + t);
+        }
+    }
+
     public static void hookSettings(final XC_LoadPackage.LoadPackageParam lpparam) {
         log(">>> matched com.android.settings");
         SettingsSpacingHooks.hook(lpparam);
@@ -179,6 +219,7 @@ public final class SettingsHooks {
         hookSettingsHomeIconStyle(lpparam);
         hookDisableAppsNoVerify(lpparam);
         hookHideDisabledApps(lpparam);
+        hookShowDisableSystemOpt(lpparam);
         // 始终注入, 运行时按 KEY_HIDE_APPS_NOVERIFY_ENABLED 门控(见 afterHook)。
         try {
             XposedHelpers.findAndHookMethod(

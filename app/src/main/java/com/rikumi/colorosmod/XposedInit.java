@@ -105,6 +105,7 @@ public class XposedInit extends XposedModule {
     public static final String KEY_HIDE_DISABLED_APPS_ENABLED = "hide_disabled_apps_enabled";
     // 通用设置 — 设置首页图标样式: 0=系统默认, 1=不规则图标, 2=圆形图标。
     public static final String KEY_SETTINGS_DISABLED_MODULE_SPACING = "settings_disabled_module_spacing";
+    public static final String KEY_SHOW_DISABLE_SYSTEM_OPT = "settings_show_disable_system_opt";
     public static final String KEY_SETTINGS_HOME_ICON_STYLE = "settings_home_icon_style";
     public static final int SETTINGS_HOME_ICON_STYLE_DEFAULT = 0;
     public static final int SETTINGS_HOME_ICON_STYLE_IRREGULAR = 1;

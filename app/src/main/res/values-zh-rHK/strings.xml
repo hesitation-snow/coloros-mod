@@ -4,6 +4,7 @@
     <string name="xposed_description">一個針對 ColorOS 的全方位體驗增強模組，永久免費\n禁止分享、轉載、盜賣以及其他違規用途\n開發者：rikumi</string>
     <string name="ui_system_settings_group">系統設定</string>
     <string name="ui_settings_disabled_module_spacing">修復設定已停用模組上下間距</string>
+    <string name="ui_show_disable_system_opt">開發者選項顯示「停用系統最佳化」</string>
     <string name="ui_block_gms_autofill_ime">阻止 Google 自動填入作為輸入法出現</string>
     <string name="ui_disable_safe_volume_warning">停用耳機安全音量提醒</string>
     <string name="ui_statusbar_hide_only_statusbar">狀態列圖示隱藏僅作用於狀態列</string>
