@@ -8,4 +8,5 @@
     <string name="ui_block_gms_autofill_ime">阻止 Google 自动填充作为输入法出现</string>
     <string name="ui_disable_safe_volume_warning">禁用耳机安全音量提醒</string>
     <string name="ui_statusbar_hide_only_statusbar">状态栏图标隐藏仅作用于状态栏</string>
+    <string name="ui_qs_show_battery_percent">下拉控制中心显示电量百分比</string>
 </resources>

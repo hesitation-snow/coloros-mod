@@ -381,6 +381,7 @@ private val NOTIF: List<SettingsItem> = listOf(
         masterEnableAllowed = false),
     GroupTitleItem(R.string.ui_statusbar_settings),
     SwitchItem(com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.KEY, R.string.ui_statusbar_hide_only_statusbar),
+    SwitchItem(com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.KEY, R.string.ui_qs_show_battery_percent),
     SwitchItem("statusbar_monochrome_notification_icons_enabled", R.string.ui_statusbar_monochrome_notification_icons),
     SwitchItem("merge_dual_sim_signal", R.string.ui_merge_dual_sim),
     SwitchItem(XposedInit.KEY_STACKED_SIGNAL_WIFI_RIGHT, R.string.ui_network_icon_position,

@@ -813,6 +813,7 @@ public class XposedInit extends XposedModule {
             MergedRadiantHooks.refresh();
             MergedSettingsRotationHooks.refresh();
             StatusBarExtrasHooks.refresh();
+            com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.refresh();
             com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.refresh();
             com.rikumi.colorosmod.hooks.LegacyChargingAnimationHooks.refresh();
             ChargingInfoHooks.refresh();
@@ -1051,6 +1052,8 @@ public class XposedInit extends XposedModule {
             catch (Throwable t) { log("merged card ratio cleanup failed: " + t); }
             try { StatusBarExtrasHooks.cleanupForHotReload(); }
             catch (Throwable t) { log("status extras hot reload cleanup failed: " + t); }
+            try { com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.cleanupForHotReload(); }
+            catch (Throwable t) { log("qs battery percent hot reload cleanup failed: " + t); }
             try { com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.cleanupForHotReload(); }
             catch (Throwable t) { log("status qs icons hot reload cleanup failed: " + t); }
             ChargingInfoHooks.cleanupForHotReload();
@@ -1160,7 +1163,8 @@ public class XposedInit extends XposedModule {
             return false;
         }
         try {
-            Object[] state = new Object[29];
+            Object[] state = new Object[30];
+            state[29] = com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.captureHotReloadHosts();
             state[28] = com.rikumi.colorosmod.hooks.SafeVolumeHooks.captureHotReloadHosts();
             state[27] = com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.captureHotReloadHosts();
             state[26] = ChargingInfoHooks.captureHosts();
@@ -1395,6 +1399,8 @@ public class XposedInit extends XposedModule {
                             if (state.length > 12) StatusBarFontHooks.restoreHotReloadHosts(state[12]);
                             if (state.length > 14) QsHooks.restoreHotReloadNames(state[14]);
                             if (state.length > 15) StatusBarExtrasHooks.restoreHotReloadHosts(state[15]);
+                            if (state.length > 29) com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.restoreHotReloadHosts(state[29]);
+                            if (state.length > 15) com.rikumi.colorosmod.hooks.QsBatteryPercentHooks.restoreInRoots(state[15]);
                             if (state.length > 27) com.rikumi.colorosmod.hooks.StatusBarQsIconsHooks.restoreHotReloadHosts(state[27]);
                             if (state.length > 26) ChargingInfoHooks.restoreHosts(state[26]);
                             if (state.length > 12) ChargingInfoHooks.restoreInRoots(state[12]);
