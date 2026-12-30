@@ -7,6 +7,8 @@
     <string name="ui_show_disable_system_opt">開發者選項顯示「停用系統最佳化」</string>
     <string name="ui_block_gms_autofill_ime">阻止 Google 自動填入作為輸入法出現</string>
     <string name="ui_disable_safe_volume_warning">停用耳機安全音量提醒</string>
+    <string name="ui_sync_passkey_provider">自動填入應用程式同步為通行金鑰提供者</string>
+    <string name="ui_native_passkey_selector">使用 Android 原生通行金鑰彈窗</string>
     <string name="ui_statusbar_hide_only_statusbar">狀態列圖示隱藏僅作用於狀態列</string>
     <string name="ui_qs_show_battery_percent">下拉控制中心顯示電量百分比</string>
 </resources>

@@ -6,6 +6,8 @@
     <string name="ui_show_disable_system_opt">Show Disable system optimization in Developer options</string>
     <string name="ui_block_gms_autofill_ime">Block Google Autofill as input method</string>
     <string name="ui_disable_safe_volume_warning">Disable headphone safe volume warning</string>
+    <string name="ui_sync_passkey_provider">Sync autofill app as passkey provider</string>
+    <string name="ui_native_passkey_selector">Use native Android passkey selector</string>
     <string name="ui_statusbar_hide_only_statusbar">Keep hidden status bar icons in Control Center</string>
     <string name="ui_qs_show_battery_percent">Show battery percentage in Control Center</string>
 </resources>

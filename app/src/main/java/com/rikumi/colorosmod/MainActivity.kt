@@ -512,6 +512,8 @@ private val PURIFICATION: List<SettingsItem> = listOf(
     SwitchItem("system_apps_follow_system_dpi", R.string.fix_system_app_dpi, developerConfirmedSubtitle = R.string.fix_system_app_dpi_subtitle),
     SwitchItem(com.rikumi.colorosmod.hooks.GmsAutofillImeHooks.KEY, R.string.ui_block_gms_autofill_ime),
     SwitchItem(com.rikumi.colorosmod.hooks.SafeVolumeHooks.KEY, R.string.ui_disable_safe_volume_warning),
+    SwitchItem(com.rikumi.colorosmod.hooks.PasskeyHooks.KEY_SYNC_PROVIDER, R.string.ui_sync_passkey_provider),
+    SwitchItem(com.rikumi.colorosmod.hooks.PasskeyHooks.KEY_NATIVE_SELECTOR, R.string.ui_native_passkey_selector),
     GroupTitleItem(R.string.store_group),
     SwitchItem("store_block_splash", R.string.store_block_splash),
     SwitchItem("store_hide_featured", R.string.store_hide_featured),
